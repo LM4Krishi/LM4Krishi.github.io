@@ -12,14 +12,13 @@
 
 | Name | Role |
 | :--- | :--- |
-| [Mahadi Hasan](https://github.com/mahadi-493)<sup>1</sup> | Team Member |
-| [Nafiz Abdullah](https://github.com/nafizabdullah09)<sup>1</sup> | Team Member |
-| [Shakib Alam Bhuiyan](https://github.com/shakibalam2503)<sup>1</sup> | Team Member |
-| [Shoeab Al Noor](https://github.com/Sh0eab)<sup>1</sup> | Team Member |
-| [Ishtiaq Ahmed Siam](https://github.com/IstiauqAhmedSiam)<sup>1</sup> | Team Member |
-| [Siana Rizwan](https://github.com/SianaRizwan)<sup>1,2,3</sup> | Supervisor |
+| [Siana Rizwan](https://github.com/SianaRizwan) | Supervisor |
+| [Mahadi Hasan](https://github.com/mahadi-493) | Team Member |
+| [Nafiz Abdullah](https://github.com/nafizabdullah09) | Team Member |
+| [Shakib Alam Bhuiyan](https://github.com/shakibalam2503) | Team Member |
+| [Shoeab Al Noor](https://github.com/Sh0eab) | Team Member |
+| [Ishtiaq Ahmed Siam](https://github.com/IstiauqAhmedSiam) | Team Member |
 
-<sup>1</sup> United International University · <sup>2</sup> Queen’s University · <sup>3</sup> Islamic University of Technology
 
 ## Citation
 
