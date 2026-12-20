@@ -1,0 +1,21 @@
+Model,Prompt,BLEU,ROUGE-1,ROUGE-L,chrF,BERTScore F1,TF-IDF cosine,Spearman rho
+Llama-3.2-3B-Instruct,CoT,5.79,27.35,22.28,30.33,89.32,21.12,67.67
+Llama-3.2-3B-Instruct,Few-shot,7.14,30.21,24.69,33.07,89.84,23.94,72.62
+Llama-3.2-3B-Instruct,One-shot,6.09,28.29,23.18,30.66,89.58,21.87,70.45
+Llama-3.2-3B-Instruct,Zero-shot,5.88,27.60,22.05,31.23,89.41,21.26,75.16
+Ministral-3-3B-Instruct,CoT,5.42,28.23,21.87,33.72,89.71,21.58,70.21
+Ministral-3-3B-Instruct,Few-shot,6.02,29.04,23.08,33.53,89.80,22.34,69.89
+Ministral-3-3B-Instruct,One-shot,6.06,28.71,22.81,33.35,89.82,21.93,68.81
+Ministral-3-3B-Instruct,Zero-shot,5.91,28.56,22.23,33.34,89.78,21.56,72.36
+Qwen3-4B-Instruct,CoT,4.25,24.63,20.00,27.37,89.02,18.72,68.19
+Qwen3-4B-Instruct,Few-shot,6.29,30.01,24.66,31.53,90.06,23.41,69.65
+Qwen3-4B-Instruct,One-shot,4.94,26.82,21.76,29.42,89.39,20.48,69.51
+Qwen3-4B-Instruct,Zero-shot,4.41,25.05,20.26,28.54,89.22,18.94,69.06
+StableLM-Zephyr-3B,CoT,4.44,24.90,20.45,27.46,89.01,18.78,63.77
+StableLM-Zephyr-3B,Few-shot,5.97,27.45,22.44,31.07,89.46,21.38,72.31
+StableLM-Zephyr-3B,One-shot,5.27,26.37,21.36,30.34,89.18,20.16,70.39
+StableLM-Zephyr-3B,Zero-shot,4.62,25.06,20.19,28.45,89.02,19.20,67.46
+Gemma-3-4B-IT,CoT,6.89,31.60,25.04,34.03,90.37,24.10,72.10
+Gemma-3-4B-IT,Few-shot,6.63,30.65,24.47,33.21,90.30,23.39,72.19
+Gemma-3-4B-IT,One-shot,6.02,30.11,24.05,32.50,90.17,22.80,71.21
+Gemma-3-4B-IT,Zero-shot,7.01,31.71,25.14,34.18,90.39,24.24,74.45
