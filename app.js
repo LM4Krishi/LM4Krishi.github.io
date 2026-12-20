@@ -15,9 +15,7 @@ project.authors.forEach(({ name, github, affiliation }, i) => {
   a.setAttribute('aria-label', a.title);
   add(a, 'sup', affiliation);
 });
-for (const [label, url] of [['Paper', project.paper], ['Code', project.code], ['Full dataset', project.dataset]]) {
-  if (url) add($('#resources'), 'a', label + ' ↗').href = url;
-}
+if (project.paper) add($('#resources'), 'a', 'Paper ↗').href = project.paper;
 const strategies = ['CoT', 'Few-shot', 'One-shot', 'Zero-shot'];
 const columns = ['Model', 'Strategy', 'BLEU', 'ROUGE-1', 'ROUGE-L', 'chrF', 'BERTScore F1', 'Cosine', 'Spearman ρ'];
 for (const [id, group] of Object.entries(scores)) {
