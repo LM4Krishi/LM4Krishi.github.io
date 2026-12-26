@@ -239,14 +239,13 @@ function mountRagLogs(root, allRecords, options = {}) {
       const card = add(list, 'article'); card.className = 'log-card';
       const head = add(card, 'div'); head.className = 'log-head';
       const left = add(head, 'div'); left.className = 'log-badges';
-      add(left, 'span', 'LOG #' + String(r._num).padStart(2, '0')).className = 'log-id';
-      if (showTabs && activeFile === 'all' && r._source) {
-        add(left, 'span', r._source).className = 'badge badge-file';
+      add(left, 'span', 'LOG ' + String(r._num).padStart(2, '0')).className = 'log-id';
+      if (showTabs && activeFile === 'all' && r._label) {
+        add(left, 'span', r._label).className = 'badge badge-file';
       }
-      const actBadge = add(left, 'span', 'action: ' + r.action);
+      const actBadge = add(left, 'span', r.action);
       actBadge.className = 'badge badge-' + (r.action.startsWith('web') ? 'web' : r.action);
-      if (r._crop) add(left, 'span', 'crop: ' + r._crop).className = 'badge';
-      add(left, 'span', r.complete === 'True' ? 'complete' : 'incomplete').className = 'badge';
+      if (r._crop) add(left, 'span', r._crop).className = 'badge';
       if (r.fresh === 'True') add(left, 'span', 'fresh').className = 'badge badge-fresh';
       if (r.low_confidence === 'True') add(left, 'span', 'low confidence').className = 'badge badge-warn';
 
@@ -309,8 +308,8 @@ function mountRagLogs(root, allRecords, options = {}) {
 
   if (showTabs) {
     const counts = { all: allRecords.length };
-    options.files.forEach(f => { counts[f] = allRecords.filter(r => r._source === f).length; });
-    const tabDefs = [['all', 'All Runs (' + counts.all + ')'], ...options.files.map(f => [f, f + ' (' + counts[f] + ')'])];
+    options.files.forEach(f => { counts[f.name] = allRecords.filter(r => r._source === f.name).length; });
+    const tabDefs = [['all', 'All Runs (' + counts.all + ')'], ...options.files.map(f => [f.name, f.label + ' (' + counts[f.name] + ')'])];
     const buttons = tabDefs.map(([key, label]) => {
       const btn = add(tabsBar, 'button', label);
       btn.type = 'button';
@@ -371,29 +370,36 @@ if ($('#rag-logs')) {
       if (records.length) mountRagLogs(ragRoot, records);
     })
     .catch(() => {
-      const msg = add(ragRoot, 'div', 'Unable to load test_results.csv. Please open via a local or hosted HTTP server (e.g. localhost:5500 or GitHub Pages).');
+      const msg = add(ragRoot, 'div', 'Unable to load RAG pipeline logs. Please open via a local or hosted HTTP server (e.g. localhost:5500 or GitHub Pages).');
       msg.className = 'rag-empty';
     });
 }
 
 if ($('#rag-dashboard')) {
   const dashRoot = $('#rag-dashboard');
-  const files = ['test_results-prev.csv', 'test_results2.csv', 'test_results_v.csv'];
+  const runs = [
+    { name: 'test_results-prev.csv', label: 'Previous Run' },
+    { name: 'test_results2.csv', label: 'Run 2' },
+    { name: 'test_results_v.csv', label: 'Variation Run' }
+  ];
   Promise.allSettled(
-    files.map(name =>
-      fetch(encodeURI('RAG Results/' + name))
-        .then(r => { if (!r.ok) throw new Error(name); return r.text(); })
-        .then(text => ({ name, rows: normalizeRagCsv(text, name) }))
+    runs.map(run =>
+      fetch(encodeURI('RAG Results/' + run.name))
+        .then(r => { if (!r.ok) throw new Error(run.name); return r.text(); })
+        .then(text => ({
+          run,
+          rows: normalizeRagCsv(text, run.name).map(r => ({ ...r, _label: run.label }))
+        }))
     )
   )
     .then(results => {
       const loaded = results.filter(r => r.status === 'fulfilled' && r.value.rows.length).map(r => r.value);
-      const loadedFiles = loaded.map(x => x.name);
+      const loadedFiles = loaded.map(x => x.run);
       const combined = loaded.flatMap(x => x.rows);
       if (combined.length) {
         mountRagLogs(dashRoot, combined, { files: loadedFiles });
       } else {
-        const msg = add(dashRoot, 'div', 'Unable to load CSV files from RAG Results/. Please open via a local or hosted HTTP server (e.g. localhost:5500 or GitHub Pages).');
+        const msg = add(dashRoot, 'div', 'Unable to load RAG run logs. Please open via a local or hosted HTTP server (e.g. localhost:5500 or GitHub Pages).');
         msg.className = 'rag-empty';
       }
     });
