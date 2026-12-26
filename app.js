@@ -245,6 +245,9 @@ function mountRagLogs(root, allRecords, options = {}) {
       }
       const actBadge = add(left, 'span', r.action);
       actBadge.className = 'badge badge-' + (r.action.startsWith('web') ? 'web' : r.action);
+      const isComplete = r.complete === 'True';
+      const compBadge = add(left, 'span', isComplete ? 'complete' : 'incomplete');
+      compBadge.className = 'badge ' + (isComplete ? 'badge-complete' : 'badge-incomplete');
       if (r._crop) add(left, 'span', r._crop).className = 'badge';
       if (r.fresh === 'True') add(left, 'span', 'fresh').className = 'badge badge-fresh';
       if (r.low_confidence === 'True') add(left, 'span', 'low confidence').className = 'badge badge-warn';
