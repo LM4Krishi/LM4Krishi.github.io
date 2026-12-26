@@ -6,8 +6,8 @@
 <title>LM4Krishi · Team TechCore</title>
 <meta name="description" content="A Bangla agricultural question-answering dataset and retrieval-augmented framework. Explore LM4Krishi, its methodology and model evaluation results.">
 <link rel="icon" href="assets/leaf.svg">
-<link rel="stylesheet" href="style.css?v=6">
-<script defer src="config.js?v=6"></script><script defer src="scores.js?v=6"></script><script defer src="app.js?v=6"></script>
+<link rel="stylesheet" href="style.css?v=7">
+<script defer src="config.js?v=7"></script><script defer src="scores.js?v=7"></script><script defer src="app.js?v=7"></script>
 </head>
 <body id="top">
 <header>
@@ -62,6 +62,29 @@
 <div><span>Variation</span><strong>1,357</strong></div>
 </div>
 <p class="note">Distribution of Agricultural Knowledge and Query-Variation Categories in the Bangla Agricultural Dataset.</p>
+</div></section>
+<section id="base"><div class="wrap"><h2>Base Model Evaluation</h2>
+<div class="results"></div>
+<p class="note">View full evaluation details and RAG logs on the <a href="results.html#base">Results page →</a></p>
+</div></section>
+<section id="fine"><div class="wrap"><h2>Fine-tuned Model Evaluation</h2>
+<div class="results"></div>
+<p class="note">View full fine-tuned results and RAG logs on the <a href="results.html#fine">Results page →</a></p>
+</div></section>
+<section id="variation"><div class="wrap"><h2>Variation Data Results</h2>
+<p class="reading centre">Evaluation of fine-tuned <strong>Gemma-3-4B-IT (LoRA)</strong> across the 1,357 query-variation test set.</p>
+<div class="results"></div>
+<p class="note">View detailed variation results and RAG logs on the <a href="results.html#variation">Results page →</a></p>
+</div></section>
+<section id="rag"><div class="wrap"><h2>RAG Pipeline Results</h2>
+<p class="reading centre">Execution logs and retrieved knowledge records from <code>test_results.csv</code>.</p>
+<div id="rag-summary" class="dataset-stats rag-stats" aria-label="RAG pipeline summary">
+<div><span>Total Logs</span><strong>15</strong></div>
+<div><span>Knowledge DB</span><strong>11</strong></div>
+<div><span>Web / Fresh</span><strong>4</strong></div>
+<div><span>Avg Latency</span><strong>203.6s</strong></div>
+</div>
+<p class="note">View detailed RAG database query logs and retrieval traces on the <a href="results.html#rag">Results page</a> or <a href="rag-dashboard.html">RAG Dashboard →</a></p>
 </div></section>
 <section id="samples"><div class="wrap"><h2>Dataset Samples</h2>
 <div class="slider" role="region" aria-roledescription="carousel" aria-label="Dataset samples" tabindex="0">

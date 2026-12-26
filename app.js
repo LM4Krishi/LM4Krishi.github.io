@@ -337,6 +337,31 @@ function mountRagLogs(root, allRecords, options = {}) {
   renderLogs();
 }
 
+if ($('#rag-summary')) {
+  const sumRoot = $('#rag-summary');
+  fetch('test_results.csv')
+    .then(r => { if (!r.ok) throw new Error(); return r.text(); })
+    .then(text => {
+      const records = normalizeRagCsv(text);
+      if (!records.length) return;
+      sumRoot.replaceChildren();
+      const dbCount = records.filter(r => !r.action.startsWith('web')).length;
+      const webCount = records.filter(r => r.action.startsWith('web')).length;
+      const avgSec = records.reduce((s, r) => s + r._seconds, 0) / records.length;
+      for (const [label, val] of [
+        ['Total Logs', String(records.length)],
+        ['Knowledge DB', String(dbCount)],
+        ['Web / Fresh', String(webCount)],
+        ['Avg Latency', avgSec.toFixed(1) + 's']
+      ]) {
+        const box = add(sumRoot, 'div');
+        add(box, 'span', label);
+        add(box, 'strong', val);
+      }
+    })
+    .catch(() => {});
+}
+
 if ($('#rag-logs')) {
   const ragRoot = $('#rag-logs');
   fetch('test_results.csv')

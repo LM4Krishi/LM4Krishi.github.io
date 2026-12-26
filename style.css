@@ -44,13 +44,13 @@ li:before{content:counter(items,decimal-leading-zero);position:absolute;left:0;t
 button,select,.download{font:inherit;font-size:15px;background:white;border:1px solid #bdcec6;border-radius:7px;padding:8px 13px;color:var(--green);cursor:pointer}
 .controls select{color:#000}
 button:hover,.download:hover{background:#e3f2e9}
-#dataset .wrap,#base .wrap,#fine .wrap,#variation .wrap,#rag .wrap,#rag-dash-section .wrap{width:min(1260px,94%)}
+#dataset .wrap,#base .wrap,#fine .wrap,#variation .wrap,#rag .wrap,#rag-dash-section .wrap{width:min(1060px,92%)}
 #dataset h2,#base h2,#fine h2,#variation h2,#rag h2,#rag-dash-section h2{width:100%;margin:0 auto 20px;text-align:center;letter-spacing:-.02em}
 .scroll{width:100%;overflow:auto;border:1px solid rgba(25,47,41,.16);border-radius:10px;background:transparent}
-table{table-layout:fixed;border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:16.5px;width:100%;min-width:980px;font-variant-numeric:tabular-nums}
+table{table-layout:fixed;border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:14.5px;width:100%;min-width:1020px;font-variant-numeric:tabular-nums}
 #base thead th:nth-child(1),#fine thead th:nth-child(1),#variation thead th:nth-child(1){width:20%}
 #base thead th:nth-child(n+2),#fine thead th:nth-child(n+2),#variation thead th:nth-child(n+2){width:10%}
-.dataset-table{min-width:760px}
+.dataset-table{min-width:680px}
 .dataset-table thead th:nth-child(odd){width:31%}
 .dataset-table thead th:nth-child(even){width:19%}
 .dataset-table tbody tr:hover td{background:rgba(25,47,41,.03)}
@@ -61,7 +61,7 @@ table{table-layout:fixed;border-collapse:separate;border-spacing:0;white-space:n
 .dataset-stats span{display:block;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#536760;margin-bottom:4px}
 .dataset-stats strong{display:block;font-size:clamp(22px,2vw,27px);font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.2}
 .dataset-stats div:first-child strong{color:var(--green)}
-th,td{text-align:center;vertical-align:middle;padding:10px 8px;border-bottom:1px solid rgba(25,47,41,.1);border-right:1px solid rgba(25,47,41,.1)}
+th,td{text-align:center;vertical-align:middle;padding:7px 6px;border-bottom:1px solid rgba(25,47,41,.1);border-right:1px solid rgba(25,47,41,.1)}
 th:last-child,td:last-child{border-right:0}
 thead{color:var(--ink);background:rgba(25,47,41,.06)}
 thead th{border-bottom:1px solid rgba(25,47,41,.16);border-right-color:rgba(25,47,41,.1)}
@@ -160,10 +160,10 @@ h1{font-size:clamp(24px,6.4vw,33px);width:92%}
 section{padding:38px 0}
 h2{font-size:27px;margin-bottom:18px}
 .grid{grid-template-columns:1fr}
-table{font-size:15px;min-width:1020px}
-.dataset-table{min-width:680px}
+table{font-size:13.5px;min-width:940px}
+.dataset-table{min-width:600px}
 .dataset-stats{grid-template-columns:repeat(2,1fr);gap:10px}
-th,td{padding:9px}
+th,td{padding:7px 5px}
 .scroll th[scope=rowgroup]{white-space:normal;min-width:110px;max-width:120px}
 .controls{gap:10px}
 .controls select,.download{font-size:14px;padding:7px}
