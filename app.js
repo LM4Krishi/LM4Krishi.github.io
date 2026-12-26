@@ -1,25 +1,73 @@
 const $ = s => document.querySelector(s);
 function add(parent, tag, text) {
   const el = document.createElement(tag);
-  if (text) el.textContent = text;
+  if (text !== undefined && text !== null && text !== '') el.textContent = text;
   parent.append(el);
   return el;
 }
-project.authors.forEach(({ name, github, affiliation }, i) => {
-  if (i === 4) add($('#authors'), 'span').className = 'break';
-  const a = add($('#authors'), 'a', name);
-  a.target = '_blank'; a.rel = 'noopener noreferrer';
-  a.href = github ? (github.startsWith('https://') ? github : 'https://github.com/' + github.replace(/^@/, '')) :
-    'https://github.com/search?type=users&q=' + encodeURIComponent(name);
-  a.title = github ? name + ' on GitHub' : 'Search GitHub for ' + name;
-  a.setAttribute('aria-label', a.title);
-  add(a, 'sup', affiliation);
-});
-if (project.paper) add($('#resources'), 'a', 'Paper ↗').href = project.paper;
+
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+const navEntry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+const isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+if (isReload) {
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  window.scrollTo(0, 0);
+  window.addEventListener('load', () => window.scrollTo(0, 0), { once: true });
+}
+
+const toTop = add(document.body, 'button');
+toTop.id = 'to-top';
+toTop.type = 'button';
+toTop.setAttribute('aria-label', 'Back to top');
+toTop.title = 'Back to top';
+toTop.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>';
+toTop.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+const toggleTop = () => toTop.classList.toggle('show', window.scrollY > 280);
+window.addEventListener('scroll', toggleTop, { passive: true });
+toggleTop();
+
+if ($('#authors')) {
+  project.authors.forEach(({ name, github, affiliation }, i) => {
+    if (i === 4) add($('#authors'), 'span').className = 'break';
+    const a = add($('#authors'), 'a', name);
+    a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.href = github ? (github.startsWith('https://') ? github : 'https://github.com/' + github.replace(/^@/, '')) :
+      'https://github.com/search?type=users&q=' + encodeURIComponent(name);
+    a.title = github ? name + ' on GitHub' : 'Search GitHub for ' + name;
+    a.setAttribute('aria-label', a.title);
+    add(a, 'sup', affiliation);
+  });
+}
+if ($('#resources') && project.paper) add($('#resources'), 'a', 'Paper ↗').href = project.paper;
+
+function parseCSV(text) {
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (ch === '"') inQuotes = false;
+      else field += ch;
+    } else {
+      if (ch === '"') inQuotes = true;
+      else if (ch === ',') { row.push(field); field = ''; }
+      else if (ch === '\r' && text[i + 1] === '\n') { row.push(field); rows.push(row); row = []; field = ''; i++; }
+      else if (ch === '\n' || ch === '\r') { row.push(field); rows.push(row); row = []; field = ''; }
+      else field += ch;
+    }
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.length > 1 || (r.length === 1 && r[0] !== ''));
+}
+
 const strategies = ['CoT', 'Few-shot', 'One-shot', 'Zero-shot'];
 const columns = ['Model', 'Strategy', 'BLEU', 'ROUGE-1', 'ROUGE-L', 'chrF', 'BERTScore F1', 'Cosine', 'Spearman ρ'];
-for (const [id, group] of Object.entries(scores)) {
+
+function mountScoreTable(id, group) {
   const root = $('#' + id + ' .results');
+  if (!root || !group) return;
+  root.replaceChildren();
   const bar = add(root, 'div'); bar.className = 'controls';
   const label = add(bar, 'label', 'Prompt ');
   const filter = add(label, 'select');
@@ -42,7 +90,7 @@ for (const [id, group] of Object.entries(scores)) {
         if (!i || index >= 0) {
           const th = add(tr, 'th', name); th.scope = 'rowgroup'; th.rowSpan = index < 0 ? 4 : 1;
         }
-        const strategy = add(tr, 'td', strategies[i]);
+        add(tr, 'td', strategies[i]);
         row.forEach((num, j) => {
           const td = add(tr, 'td', num.toFixed(2));
           if (num === best[j]) td.className = 'best';
@@ -52,30 +100,214 @@ for (const [id, group] of Object.entries(scores)) {
   }
   filter.onchange = show; show();
 }
-function renderDatasetTable(rows) {
-  const body = $('.dataset-table tbody');
-  if (!body || !rows.length) return;
-  body.replaceChildren();
-  const half = Math.ceil(rows.length / 2);
-  for (let i = 0; i < half; i++) {
-    const tr = add(body, 'tr');
-    const left = rows[i], right = rows[i + half];
-    add(tr, 'td', left[0]);
-    add(tr, 'td', Number(left[1]).toLocaleString('en-US'));
-    add(tr, 'td', right ? right[0] : '');
-    add(tr, 'td', right ? Number(right[1]).toLocaleString('en-US') : '');
-  }
+
+for (const [id, group] of Object.entries(scores)) {
+  mountScoreTable(id, group);
 }
-fetch('dataset.csv')
-  .then(r => { if (!r.ok) throw new Error(); return r.text(); })
-  .then(text => {
-    const rows = text.trim().split(/\r?\n/).slice(1).map(line => {
-      const idx = line.lastIndexOf(',');
-      return [line.slice(0, idx).trim(), Number(line.slice(idx + 1).trim())];
-    }).filter(([cat, count]) => cat && !Number.isNaN(count));
-    if (rows.length) renderDatasetTable(rows);
-  })
-  .catch(() => {});
+
+if ($('#variation .results')) {
+  const strategyMap = { cot: 0, few_shot: 1, one_shot: 2, zero_shot: 3 };
+  fetch('gemma-3-4b-it-lora_variation_scoresV3.csv')
+    .then(r => { if (!r.ok) throw new Error(); return r.text(); })
+    .then(text => {
+      const rows = parseCSV(text).slice(1);
+      const ordered = [[], [], [], []];
+      for (const cols of rows) {
+        const idx = strategyMap[cols[0].trim().toLowerCase()];
+        if (idx === undefined) continue;
+        ordered[idx] = cols.slice(1, 8).map(v => Number(v) * 100);
+      }
+      if (ordered.every(r => r.length === 7)) {
+        mountScoreTable('variation', { 'Gemma-3-4B-IT (LoRA)': ordered });
+      }
+    })
+    .catch(() => {});
+}
+
+if ($('#rag-logs')) {
+  const ragRoot = $('#rag-logs');
+  const parseCandidates = str => {
+    const out = [];
+    for (const m of (str || '').matchAll(/\['([^']+)'\s*,\s*([0-9.]+)\]/g)) {
+      out.push({ id: m[1], score: Number(m[2]) });
+    }
+    return out;
+  };
+  const parseUsed = str => {
+    const out = [];
+    for (const m of (str || '').matchAll(/'([^']+)'/g)) out.push(m[1]);
+    return out;
+  };
+
+  fetch('test_results.csv')
+    .then(r => { if (!r.ok) throw new Error(); return r.text(); })
+    .then(text => {
+      const table = parseCSV(text);
+      if (table.length < 2) return;
+      const headers = table[0].map(h => h.trim());
+      const records = table.slice(1).map((cols, idx) => {
+        const rec = { _num: idx + 1 };
+        headers.forEach((h, i) => { rec[h] = (cols[i] || '').trim(); });
+        rec._candidates = parseCandidates(rec.candidates);
+        rec._used = parseUsed(rec.used);
+        rec._seconds = Number(rec.seconds) || 0;
+        return rec;
+      });
+
+      const stats = add(ragRoot, 'div'); stats.className = 'dataset-stats rag-stats';
+      const dbCount = records.filter(r => !r.action.startsWith('web')).length;
+      const webCount = records.filter(r => r.action.startsWith('web')).length;
+      const avgSec = records.reduce((s, r) => s + r._seconds, 0) / records.length;
+      for (const [label, val] of [
+        ['Total Logs', String(records.length)],
+        ['Knowledge DB', String(dbCount)],
+        ['Web / Fresh', String(webCount)],
+        ['Avg Latency', avgSec.toFixed(1) + 's']
+      ]) {
+        const box = add(stats, 'div');
+        add(box, 'span', label);
+        add(box, 'strong', val);
+      }
+
+      const bar = add(ragRoot, 'div'); bar.className = 'controls rag-controls';
+      const filterWrap = add(bar, 'label', 'Action ');
+      const actionSel = add(filterWrap, 'select');
+      const actions = ['All actions', ...new Set(records.map(r => r.action).filter(Boolean))];
+      for (const act of actions) add(actionSel, 'option', act);
+
+      const search = add(bar, 'input');
+      search.type = 'search';
+      search.className = 'rag-search';
+      search.placeholder = 'Search query, crop, or source ID…';
+      search.setAttribute('aria-label', 'Filter RAG logs');
+
+      const countEl = add(bar, 'span', records.length + ' records');
+      countEl.className = 'rag-count';
+
+      const list = add(ragRoot, 'div'); list.className = 'log-list';
+
+      function renderLogs() {
+        list.replaceChildren();
+        const actVal = actionSel.selectedIndex === 0 ? '' : actionSel.value;
+        const q = search.value.trim().toLowerCase();
+        const filtered = records.filter(r => {
+          if (actVal && r.action !== actVal) return false;
+          if (!q) return true;
+          return [r.question, r.answer, r.crop, r.action, r.candidates, r.used]
+            .some(v => (v || '').toLowerCase().includes(q));
+        });
+        countEl.textContent = 'Showing ' + filtered.length + ' of ' + records.length + ' records';
+        if (!filtered.length) {
+          const empty = add(list, 'div', 'No matching RAG log records found.');
+          empty.className = 'rag-empty';
+          return;
+        }
+        filtered.forEach(r => {
+          const card = add(list, 'article'); card.className = 'log-card';
+          const head = add(card, 'div'); head.className = 'log-head';
+          const left = add(head, 'div'); left.className = 'log-badges';
+          add(left, 'span', 'LOG #' + String(r._num).padStart(2, '0')).className = 'log-id';
+          const actBadge = add(left, 'span', 'action: ' + r.action);
+          actBadge.className = 'badge badge-' + (r.action.startsWith('web') ? 'web' : r.action);
+          if (r.crop) add(left, 'span', 'crop: ' + r.crop).className = 'badge';
+          add(left, 'span', r.complete === 'True' ? 'complete' : 'incomplete').className = 'badge';
+          if (r.fresh === 'True') add(left, 'span', 'fresh').className = 'badge badge-fresh';
+          if (r.low_confidence === 'True') add(left, 'span', 'low confidence').className = 'badge badge-warn';
+
+          add(head, 'span', r._seconds.toFixed(2) + 's').className = 'log-time';
+
+          const body = add(card, 'div'); body.className = 'log-body';
+          const qRow = add(body, 'div'); qRow.className = 'log-row';
+          add(qRow, 'div', 'Query').className = 'log-key';
+          const qVal = add(qRow, 'div', r.question); qVal.className = 'log-val log-query'; qVal.lang = 'bn';
+
+          const aRow = add(body, 'div'); aRow.className = 'log-row';
+          add(aRow, 'div', 'Response').className = 'log-key';
+          const aWrap = add(aRow, 'div'); aWrap.className = 'log-val';
+          const aVal = add(aWrap, 'div', r.answer); aVal.className = 'log-answer'; aVal.lang = 'bn';
+          if (r.answer.length > 260) {
+            aVal.classList.add('clamped');
+            const more = add(aWrap, 'button', 'Show full response');
+            more.type = 'button';
+            more.className = 'log-toggle';
+            more.setAttribute('aria-expanded', 'false');
+            more.onclick = () => {
+              const collapsed = aVal.classList.toggle('clamped');
+              more.textContent = collapsed ? 'Show full response' : 'Show less';
+              more.setAttribute('aria-expanded', String(!collapsed));
+            };
+          }
+
+          const foot = add(card, 'div'); foot.className = 'log-foot';
+          if (r._candidates.length) {
+            const cRow = add(foot, 'div'); cRow.className = 'log-trace';
+            add(cRow, 'span', 'Candidates').className = 'trace-key';
+            const chips = add(cRow, 'div'); chips.className = 'log-chips';
+            r._candidates.forEach(c => {
+              const chip = add(chips, 'span', c.id + ' (' + c.score.toFixed(3) + ')');
+              chip.className = 'chip' + (r._used.includes(c.id) ? ' chip-used' : '');
+            });
+          }
+          if (r._used.length) {
+            const uRow = add(foot, 'div'); uRow.className = 'log-trace';
+            add(uRow, 'span', 'Used').className = 'trace-key';
+            const chips = add(uRow, 'div'); chips.className = 'log-chips';
+            r._used.forEach(src => {
+              if (src.startsWith('http://') || src.startsWith('https://')) {
+                let label = src;
+                try {
+                  const u = new URL(src);
+                  label = u.hostname + decodeURIComponent(u.pathname).slice(0, 36) + (u.pathname.length > 36 ? '…' : '');
+                } catch {}
+                const link = add(chips, 'a', label + ' ↗');
+                link.href = src; link.target = '_blank'; link.rel = 'noopener noreferrer';
+                link.title = decodeURI(src);
+                link.className = 'chip chip-link';
+              } else {
+                add(chips, 'span', src).className = 'chip chip-used';
+              }
+            });
+          }
+        });
+      }
+
+      actionSel.onchange = renderLogs;
+      search.oninput = renderLogs;
+      renderLogs();
+    })
+    .catch(() => {
+      const msg = add(ragRoot, 'div', 'Unable to load test_results.csv. Please open via a local or hosted HTTP server (e.g. localhost:5500 or GitHub Pages).');
+      msg.className = 'rag-empty';
+    });
+}
+
+if ($('.dataset-table')) {
+  function renderDatasetTable(rows) {
+    const body = $('.dataset-table tbody');
+    if (!body || !rows.length) return;
+    body.replaceChildren();
+    const half = Math.ceil(rows.length / 2);
+    for (let i = 0; i < half; i++) {
+      const tr = add(body, 'tr');
+      const left = rows[i], right = rows[i + half];
+      add(tr, 'td', left[0]);
+      add(tr, 'td', Number(left[1]).toLocaleString('en-US'));
+      add(tr, 'td', right ? right[0] : '');
+      add(tr, 'td', right ? Number(right[1]).toLocaleString('en-US') : '');
+    }
+  }
+  fetch('dataset.csv')
+    .then(r => { if (!r.ok) throw new Error(); return r.text(); })
+    .then(text => {
+      const rows = text.trim().split(/\r?\n/).slice(1).map(line => {
+        const idx = line.lastIndexOf(',');
+        return [line.slice(0, idx).trim(), Number(line.slice(idx + 1).trim())];
+      }).filter(([cat, count]) => cat && !Number.isNaN(count));
+      if (rows.length) renderDatasetTable(rows);
+    })
+    .catch(() => {});
+}
+
 const slider = $('.slider');
 if (slider && project.samples.length) {
   const track = slider.querySelector('.slide-track');
@@ -101,7 +333,7 @@ if (slider && project.samples.length) {
     dots.forEach((d, i) => d.classList.toggle('active', i === current));
   }
   function stop() { clearInterval(timer); }
-  function start() { stop(); timer = setInterval(() => go(current + 1), 5000); }
+  function start() { stop(); timer = setInterval(() => go(current + 1), 3000); }
   slider.querySelector('.prev').onclick = () => { go(current - 1); start(); };
   slider.querySelector('.next').onclick = () => { go(current + 1); start(); };
   slider.addEventListener('keydown', e => {
@@ -119,7 +351,8 @@ if (slider && project.samples.length) {
   go(0);
   start();
 }
-if (project.video) {
+
+if (project.video && $('#player')) {
   const player = $('#player'); player.replaceChildren();
   const match = project.video.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
   if (match) {
@@ -130,11 +363,14 @@ if (project.video) {
     const video = add(player, 'video'); video.controls = true; video.preload = 'metadata'; video.src = project.video;
   }
 }
-$('#copy').onclick = async function () {
-  try { await navigator.clipboard.writeText($('code').textContent); this.textContent = 'Copied!' }
-  catch {
-    const selection = getSelection(); selection.selectAllChildren($('code'));
-    this.textContent = document.execCommand('copy') ? 'Copied!' : 'Select and copy';
-  }
-  setTimeout(() => this.textContent = 'Copy BibTeX', 2000);
-};
+
+if ($('#copy')) {
+  $('#copy').onclick = async function () {
+    try { await navigator.clipboard.writeText($('code').textContent); this.textContent = 'Copied!' }
+    catch {
+      const selection = getSelection(); selection.selectAllChildren($('code'));
+      this.textContent = document.execCommand('copy') ? 'Copied!' : 'Select and copy';
+    }
+    setTimeout(() => this.textContent = 'Copy BibTeX', 2000);
+  };
+}

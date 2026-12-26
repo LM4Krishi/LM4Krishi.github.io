@@ -1,0 +1,5 @@
+﻿prompt_technique,bleu,rouge1,rougeL,chrf,bertscore_f1,cosine_similarity,spearman_correlation
+cot,0.0587,0.2758,0.2217,0.3016,0.8939,0.2058,0.7256
+few_shot,0.0566,0.2662,0.2121,0.3008,0.8926,0.1986,0.738
+one_shot,0.0533,0.259,0.2058,0.2968,0.8912,0.1931,0.7096
+zero_shot,0.0584,0.276,0.2206,0.305,0.8939,0.2062,0.7158

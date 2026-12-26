@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Results · LM4Krishi · Team TechCore</title>
+<meta name="description" content="Base model, fine-tuned model, variation data, and RAG evaluation results for LM4Krishi.">
+<link rel="icon" href="assets/leaf.svg">
+<link rel="stylesheet" href="style.css?v=4">
+<script defer src="config.js?v=4"></script><script defer src="scores.js?v=4"></script><script defer src="app.js?v=4"></script>
+</head>
+<body id="top">
+<header class="subhead">
+<div class="intro">
+<h1>LM4Krishi Evaluation Results</h1>
+<p class="subcopy">Base Models · Fine-tuned Models · Query Variation Split · RAG Database Logs</p>
+<div class="actions">
+<a href="index.html"><svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg>Back to Home</a>
+<a href="#base">Base Model</a>
+<a href="#fine">Fine-tuned Model</a>
+<a href="#variation">Variation Data</a>
+<a href="#rag">RAG Results</a>
+</div>
+</div>
+<div class="land"></div>
+</header>
+<main>
+<section id="base"><div class="wrap"><h2>Base Model Evaluation</h2>
+<div class="results"></div></div></section>
+<section id="fine"><div class="wrap"><h2>Fine-tuned Model Evaluation</h2>
+<div class="results"></div></div></section>
+<section id="variation"><div class="wrap"><h2>Variation Data Results</h2>
+<p class="reading centre">Evaluation of fine-tuned <strong>Gemma-3-4B-IT (LoRA)</strong> across the 1,357 query-variation test set.</p>
+<div class="results"></div></div></section>
+<section id="rag"><div class="wrap"><h2>RAG Pipeline Results</h2>
+<p class="reading centre">Execution logs and retrieved knowledge records from <code>test_results.csv</code>.</p>
+<div id="rag-logs"></div></div></section>
+</main>
+<footer><div class="wrap"><span>LM4Krishi · © 2026 Team TechCore. All rights reserved.</span><a class="gh" href="https://github.com/Team-TechCore" target="_blank" rel="noopener noreferrer" aria-label="Team TechCore on GitHub" title="Team TechCore on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.27a11 11 0 0 0-3.48 21.46c.55.1.73-.24.73-.53v-1.85c-3.03.66-3.67-1.45-3.67-1.45-.5-1.26-1.21-1.6-1.21-1.6-.99-.68.07-.66.07-.66 1.09.08 1.67 1.12 1.67 1.12.97 1.66 2.54 1.18 3.16.9.1-.7.38-1.18.69-1.45-2.42-.27-4.96-1.21-4.96-5.4 0-1.19.42-2.16 1.12-2.92-.11-.28-.49-1.39.11-2.89 0 0 .92-.29 3 1.12a10.4 10.4 0 0 1 5.5 0c2.08-1.41 3-1.12 3-1.12.6 1.5.22 2.61.11 2.89.7.76 1.12 1.73 1.12 2.92 0 4.2-2.55 5.12-4.98 5.39.39.34.74 1.01.74 2.04v3.02c0 .29.19.63.74.53A11 11 0 0 0 12 1.27Z"/></svg></a></div></footer>
+</body></html>
