@@ -41,6 +41,7 @@ if ($('#authors')) {
 if ($('#resources') && project.paper) add($('#resources'), 'a', 'Paper ↗').href = project.paper;
 
 function parseCSV(text) {
+  text = text.replace(/^\uFEFF/, '');
   const rows = [];
   let row = [], field = '', inQuotes = false;
   for (let i = 0; i < text.length; i++) {
@@ -124,160 +125,252 @@ if ($('#variation .results')) {
     .catch(() => {});
 }
 
+function normalizeRagCsv(text, sourceFile) {
+  const table = parseCSV(text);
+  if (table.length < 2) return [];
+  const headers = table[0].map(h => h.replace(/^\uFEFF/, '').trim());
+  return table.slice(1).map((cols, idx) => {
+    const rec = { _num: idx + 1, _source: sourceFile || '' };
+    headers.forEach((h, i) => { rec[h] = (cols[i] || '').trim(); });
+    rec._crop = rec.crop || rec.crop_detected || '';
+
+    const cands = [];
+    if (rec.candidates) {
+      for (const m of rec.candidates.matchAll(/\['([^']+)'\s*,\s*([0-9.]+)\]/g)) {
+        cands.push({ id: m[1], score: Number(m[2]) });
+      }
+    } else if (rec['candidates(id:score)']) {
+      for (const item of rec['candidates(id:score)'].split(';')) {
+        const part = item.trim();
+        const cut = part.lastIndexOf(':');
+        if (cut > 0) cands.push({ id: part.slice(0, cut).trim(), score: Number(part.slice(cut + 1).trim()) });
+      }
+    }
+    rec._candidates = cands;
+
+    const used = [];
+    if (rec.used) {
+      for (const m of rec.used.matchAll(/'([^']+)'/g)) used.push(m[1]);
+    } else if (rec.sources_used) {
+      for (const item of rec.sources_used.split(';')) {
+        const s = item.trim();
+        if (s) used.push(s);
+      }
+    }
+    rec._used = used;
+    rec._seconds = Number(rec.seconds) || 0;
+    return rec;
+  });
+}
+
+function mountRagLogs(root, allRecords, options = {}) {
+  root.replaceChildren();
+  const showTabs = options.files && options.files.length > 1;
+  let activeFile = 'all';
+
+  let tabsBar;
+  if (showTabs) {
+    tabsBar = add(root, 'div');
+    tabsBar.className = 'run-tabs';
+    tabsBar.setAttribute('role', 'tablist');
+  }
+
+  const stats = add(root, 'div'); stats.className = 'dataset-stats rag-stats';
+  const bar = add(root, 'div'); bar.className = 'controls rag-controls';
+  const filterWrap = add(bar, 'label', 'Action ');
+  const actionSel = add(filterWrap, 'select');
+
+  const search = add(bar, 'input');
+  search.type = 'search';
+  search.className = 'rag-search';
+  search.placeholder = 'Search query, crop, or source ID…';
+  search.setAttribute('aria-label', 'Filter RAG logs');
+
+  const countEl = add(bar, 'span');
+  countEl.className = 'rag-count';
+  const list = add(root, 'div'); list.className = 'log-list';
+
+  function getScoped() {
+    return activeFile === 'all' ? allRecords : allRecords.filter(r => r._source === activeFile);
+  }
+
+  function refreshStatsAndActions() {
+    const scoped = getScoped();
+    stats.replaceChildren();
+    const dbCount = scoped.filter(r => !r.action.startsWith('web')).length;
+    const webCount = scoped.filter(r => r.action.startsWith('web')).length;
+    const avgSec = scoped.length ? scoped.reduce((s, r) => s + r._seconds, 0) / scoped.length : 0;
+    for (const [label, val] of [
+      ['Total Logs', String(scoped.length)],
+      ['Knowledge DB', String(dbCount)],
+      ['Web / Fresh', String(webCount)],
+      ['Avg Latency', avgSec.toFixed(1) + 's']
+    ]) {
+      const box = add(stats, 'div');
+      add(box, 'span', label);
+      add(box, 'strong', val);
+    }
+
+    const prevAct = actionSel.value;
+    actionSel.replaceChildren();
+    const actions = ['All actions', ...new Set(scoped.map(r => r.action).filter(Boolean))];
+    for (const act of actions) add(actionSel, 'option', act);
+    if (actions.includes(prevAct)) actionSel.value = prevAct;
+  }
+
+  function renderLogs() {
+    const scoped = getScoped();
+    list.replaceChildren();
+    const actVal = actionSel.selectedIndex === 0 ? '' : actionSel.value;
+    const q = search.value.trim().toLowerCase();
+    const filtered = scoped.filter(r => {
+      if (actVal && r.action !== actVal) return false;
+      if (!q) return true;
+      return [r.question, r.answer, r._crop, r.action, r._source, r.candidates, r['candidates(id:score)'], r.used, r.sources_used]
+        .some(v => (v || '').toLowerCase().includes(q));
+    });
+    countEl.textContent = 'Showing ' + filtered.length + ' of ' + scoped.length + ' records';
+    if (!filtered.length) {
+      const empty = add(list, 'div', 'No matching RAG log records found.');
+      empty.className = 'rag-empty';
+      return;
+    }
+    filtered.forEach(r => {
+      const card = add(list, 'article'); card.className = 'log-card';
+      const head = add(card, 'div'); head.className = 'log-head';
+      const left = add(head, 'div'); left.className = 'log-badges';
+      add(left, 'span', 'LOG #' + String(r._num).padStart(2, '0')).className = 'log-id';
+      if (showTabs && activeFile === 'all' && r._source) {
+        add(left, 'span', r._source).className = 'badge badge-file';
+      }
+      const actBadge = add(left, 'span', 'action: ' + r.action);
+      actBadge.className = 'badge badge-' + (r.action.startsWith('web') ? 'web' : r.action);
+      if (r._crop) add(left, 'span', 'crop: ' + r._crop).className = 'badge';
+      add(left, 'span', r.complete === 'True' ? 'complete' : 'incomplete').className = 'badge';
+      if (r.fresh === 'True') add(left, 'span', 'fresh').className = 'badge badge-fresh';
+      if (r.low_confidence === 'True') add(left, 'span', 'low confidence').className = 'badge badge-warn';
+
+      add(head, 'span', r._seconds.toFixed(2) + 's').className = 'log-time';
+
+      const body = add(card, 'div'); body.className = 'log-body';
+      const qRow = add(body, 'div'); qRow.className = 'log-row';
+      add(qRow, 'div', 'Query').className = 'log-key';
+      const qVal = add(qRow, 'div', r.question); qVal.className = 'log-val log-query'; qVal.lang = 'bn';
+
+      const aRow = add(body, 'div'); aRow.className = 'log-row';
+      add(aRow, 'div', 'Response').className = 'log-key';
+      const aWrap = add(aRow, 'div'); aWrap.className = 'log-val';
+      const aVal = add(aWrap, 'div', r.answer); aVal.className = 'log-answer'; aVal.lang = 'bn';
+      if (r.answer.length > 260) {
+        aVal.classList.add('clamped');
+        const more = add(aWrap, 'button', 'Show full response');
+        more.type = 'button';
+        more.className = 'log-toggle';
+        more.setAttribute('aria-expanded', 'false');
+        more.onclick = () => {
+          const collapsed = aVal.classList.toggle('clamped');
+          more.textContent = collapsed ? 'Show full response' : 'Show less';
+          more.setAttribute('aria-expanded', String(!collapsed));
+        };
+      }
+
+      const foot = add(card, 'div'); foot.className = 'log-foot';
+      if (r._candidates.length) {
+        const cRow = add(foot, 'div'); cRow.className = 'log-trace';
+        add(cRow, 'span', 'Candidates').className = 'trace-key';
+        const chips = add(cRow, 'div'); chips.className = 'log-chips';
+        r._candidates.forEach(c => {
+          const chip = add(chips, 'span', c.id + ' (' + c.score.toFixed(3) + ')');
+          chip.className = 'chip' + (r._used.includes(c.id) ? ' chip-used' : '');
+        });
+      }
+      if (r._used.length) {
+        const uRow = add(foot, 'div'); uRow.className = 'log-trace';
+        add(uRow, 'span', 'Used').className = 'trace-key';
+        const chips = add(uRow, 'div'); chips.className = 'log-chips';
+        r._used.forEach(src => {
+          if (src.startsWith('http://') || src.startsWith('https://')) {
+            let label = src;
+            try {
+              const u = new URL(src);
+              label = u.hostname + decodeURIComponent(u.pathname).slice(0, 36) + (u.pathname.length > 36 ? '…' : '');
+            } catch {}
+            const link = add(chips, 'a', label + ' ↗');
+            link.href = src; link.target = '_blank'; link.rel = 'noopener noreferrer';
+            link.title = decodeURI(src);
+            link.className = 'chip chip-link';
+          } else {
+            add(chips, 'span', src).className = 'chip chip-used';
+          }
+        });
+      }
+    });
+  }
+
+  if (showTabs) {
+    const counts = { all: allRecords.length };
+    options.files.forEach(f => { counts[f] = allRecords.filter(r => r._source === f).length; });
+    const tabDefs = [['all', 'All Runs (' + counts.all + ')'], ...options.files.map(f => [f, f + ' (' + counts[f] + ')'])];
+    const buttons = tabDefs.map(([key, label]) => {
+      const btn = add(tabsBar, 'button', label);
+      btn.type = 'button';
+      btn.className = 'run-tab' + (key === activeFile ? ' active' : '');
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(key === activeFile));
+      btn.onclick = () => {
+        activeFile = key;
+        buttons.forEach((b, i) => {
+          const on = tabDefs[i][0] === activeFile;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+        refreshStatsAndActions();
+        renderLogs();
+      };
+      return btn;
+    });
+  }
+
+  actionSel.onchange = renderLogs;
+  search.oninput = renderLogs;
+  refreshStatsAndActions();
+  renderLogs();
+}
+
 if ($('#rag-logs')) {
   const ragRoot = $('#rag-logs');
-  const parseCandidates = str => {
-    const out = [];
-    for (const m of (str || '').matchAll(/\['([^']+)'\s*,\s*([0-9.]+)\]/g)) {
-      out.push({ id: m[1], score: Number(m[2]) });
-    }
-    return out;
-  };
-  const parseUsed = str => {
-    const out = [];
-    for (const m of (str || '').matchAll(/'([^']+)'/g)) out.push(m[1]);
-    return out;
-  };
-
   fetch('test_results.csv')
     .then(r => { if (!r.ok) throw new Error(); return r.text(); })
     .then(text => {
-      const table = parseCSV(text);
-      if (table.length < 2) return;
-      const headers = table[0].map(h => h.trim());
-      const records = table.slice(1).map((cols, idx) => {
-        const rec = { _num: idx + 1 };
-        headers.forEach((h, i) => { rec[h] = (cols[i] || '').trim(); });
-        rec._candidates = parseCandidates(rec.candidates);
-        rec._used = parseUsed(rec.used);
-        rec._seconds = Number(rec.seconds) || 0;
-        return rec;
-      });
-
-      const stats = add(ragRoot, 'div'); stats.className = 'dataset-stats rag-stats';
-      const dbCount = records.filter(r => !r.action.startsWith('web')).length;
-      const webCount = records.filter(r => r.action.startsWith('web')).length;
-      const avgSec = records.reduce((s, r) => s + r._seconds, 0) / records.length;
-      for (const [label, val] of [
-        ['Total Logs', String(records.length)],
-        ['Knowledge DB', String(dbCount)],
-        ['Web / Fresh', String(webCount)],
-        ['Avg Latency', avgSec.toFixed(1) + 's']
-      ]) {
-        const box = add(stats, 'div');
-        add(box, 'span', label);
-        add(box, 'strong', val);
-      }
-
-      const bar = add(ragRoot, 'div'); bar.className = 'controls rag-controls';
-      const filterWrap = add(bar, 'label', 'Action ');
-      const actionSel = add(filterWrap, 'select');
-      const actions = ['All actions', ...new Set(records.map(r => r.action).filter(Boolean))];
-      for (const act of actions) add(actionSel, 'option', act);
-
-      const search = add(bar, 'input');
-      search.type = 'search';
-      search.className = 'rag-search';
-      search.placeholder = 'Search query, crop, or source ID…';
-      search.setAttribute('aria-label', 'Filter RAG logs');
-
-      const countEl = add(bar, 'span', records.length + ' records');
-      countEl.className = 'rag-count';
-
-      const list = add(ragRoot, 'div'); list.className = 'log-list';
-
-      function renderLogs() {
-        list.replaceChildren();
-        const actVal = actionSel.selectedIndex === 0 ? '' : actionSel.value;
-        const q = search.value.trim().toLowerCase();
-        const filtered = records.filter(r => {
-          if (actVal && r.action !== actVal) return false;
-          if (!q) return true;
-          return [r.question, r.answer, r.crop, r.action, r.candidates, r.used]
-            .some(v => (v || '').toLowerCase().includes(q));
-        });
-        countEl.textContent = 'Showing ' + filtered.length + ' of ' + records.length + ' records';
-        if (!filtered.length) {
-          const empty = add(list, 'div', 'No matching RAG log records found.');
-          empty.className = 'rag-empty';
-          return;
-        }
-        filtered.forEach(r => {
-          const card = add(list, 'article'); card.className = 'log-card';
-          const head = add(card, 'div'); head.className = 'log-head';
-          const left = add(head, 'div'); left.className = 'log-badges';
-          add(left, 'span', 'LOG #' + String(r._num).padStart(2, '0')).className = 'log-id';
-          const actBadge = add(left, 'span', 'action: ' + r.action);
-          actBadge.className = 'badge badge-' + (r.action.startsWith('web') ? 'web' : r.action);
-          if (r.crop) add(left, 'span', 'crop: ' + r.crop).className = 'badge';
-          add(left, 'span', r.complete === 'True' ? 'complete' : 'incomplete').className = 'badge';
-          if (r.fresh === 'True') add(left, 'span', 'fresh').className = 'badge badge-fresh';
-          if (r.low_confidence === 'True') add(left, 'span', 'low confidence').className = 'badge badge-warn';
-
-          add(head, 'span', r._seconds.toFixed(2) + 's').className = 'log-time';
-
-          const body = add(card, 'div'); body.className = 'log-body';
-          const qRow = add(body, 'div'); qRow.className = 'log-row';
-          add(qRow, 'div', 'Query').className = 'log-key';
-          const qVal = add(qRow, 'div', r.question); qVal.className = 'log-val log-query'; qVal.lang = 'bn';
-
-          const aRow = add(body, 'div'); aRow.className = 'log-row';
-          add(aRow, 'div', 'Response').className = 'log-key';
-          const aWrap = add(aRow, 'div'); aWrap.className = 'log-val';
-          const aVal = add(aWrap, 'div', r.answer); aVal.className = 'log-answer'; aVal.lang = 'bn';
-          if (r.answer.length > 260) {
-            aVal.classList.add('clamped');
-            const more = add(aWrap, 'button', 'Show full response');
-            more.type = 'button';
-            more.className = 'log-toggle';
-            more.setAttribute('aria-expanded', 'false');
-            more.onclick = () => {
-              const collapsed = aVal.classList.toggle('clamped');
-              more.textContent = collapsed ? 'Show full response' : 'Show less';
-              more.setAttribute('aria-expanded', String(!collapsed));
-            };
-          }
-
-          const foot = add(card, 'div'); foot.className = 'log-foot';
-          if (r._candidates.length) {
-            const cRow = add(foot, 'div'); cRow.className = 'log-trace';
-            add(cRow, 'span', 'Candidates').className = 'trace-key';
-            const chips = add(cRow, 'div'); chips.className = 'log-chips';
-            r._candidates.forEach(c => {
-              const chip = add(chips, 'span', c.id + ' (' + c.score.toFixed(3) + ')');
-              chip.className = 'chip' + (r._used.includes(c.id) ? ' chip-used' : '');
-            });
-          }
-          if (r._used.length) {
-            const uRow = add(foot, 'div'); uRow.className = 'log-trace';
-            add(uRow, 'span', 'Used').className = 'trace-key';
-            const chips = add(uRow, 'div'); chips.className = 'log-chips';
-            r._used.forEach(src => {
-              if (src.startsWith('http://') || src.startsWith('https://')) {
-                let label = src;
-                try {
-                  const u = new URL(src);
-                  label = u.hostname + decodeURIComponent(u.pathname).slice(0, 36) + (u.pathname.length > 36 ? '…' : '');
-                } catch {}
-                const link = add(chips, 'a', label + ' ↗');
-                link.href = src; link.target = '_blank'; link.rel = 'noopener noreferrer';
-                link.title = decodeURI(src);
-                link.className = 'chip chip-link';
-              } else {
-                add(chips, 'span', src).className = 'chip chip-used';
-              }
-            });
-          }
-        });
-      }
-
-      actionSel.onchange = renderLogs;
-      search.oninput = renderLogs;
-      renderLogs();
+      const records = normalizeRagCsv(text);
+      if (records.length) mountRagLogs(ragRoot, records);
     })
     .catch(() => {
       const msg = add(ragRoot, 'div', 'Unable to load test_results.csv. Please open via a local or hosted HTTP server (e.g. localhost:5500 or GitHub Pages).');
       msg.className = 'rag-empty';
+    });
+}
+
+if ($('#rag-dashboard')) {
+  const dashRoot = $('#rag-dashboard');
+  const files = ['test_results-prev.csv', 'test_results2.csv', 'test_results_v.csv'];
+  Promise.allSettled(
+    files.map(name =>
+      fetch(encodeURI('RAG Results/' + name))
+        .then(r => { if (!r.ok) throw new Error(name); return r.text(); })
+        .then(text => ({ name, rows: normalizeRagCsv(text, name) }))
+    )
+  )
+    .then(results => {
+      const loaded = results.filter(r => r.status === 'fulfilled' && r.value.rows.length).map(r => r.value);
+      const loadedFiles = loaded.map(x => x.name);
+      const combined = loaded.flatMap(x => x.rows);
+      if (combined.length) {
+        mountRagLogs(dashRoot, combined, { files: loadedFiles });
+      } else {
+        const msg = add(dashRoot, 'div', 'Unable to load CSV files from RAG Results/. Please open via a local or hosted HTTP server (e.g. localhost:5500 or GitHub Pages).');
+        msg.className = 'rag-empty';
+      }
     });
 }
 

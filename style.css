@@ -44,8 +44,8 @@ li:before{content:counter(items,decimal-leading-zero);position:absolute;left:0;t
 button,select,.download{font:inherit;font-size:15px;background:white;border:1px solid #bdcec6;border-radius:7px;padding:8px 13px;color:var(--green);cursor:pointer}
 .controls select{color:#000}
 button:hover,.download:hover{background:#e3f2e9}
-#dataset .wrap,#base .wrap,#fine .wrap,#variation .wrap,#rag .wrap{width:min(1260px,94%)}
-#dataset h2,#base h2,#fine h2,#variation h2,#rag h2{width:100%;margin:0 auto 20px;text-align:center;letter-spacing:-.02em}
+#dataset .wrap,#base .wrap,#fine .wrap,#variation .wrap,#rag .wrap,#rag-dash-section .wrap{width:min(1260px,94%)}
+#dataset h2,#base h2,#fine h2,#variation h2,#rag h2,#rag-dash-section h2{width:100%;margin:0 auto 20px;text-align:center;letter-spacing:-.02em}
 .scroll{width:100%;overflow:auto;border:1px solid rgba(25,47,41,.16);border-radius:10px;background:transparent}
 table{table-layout:fixed;border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:16.5px;width:100%;min-width:980px;font-variant-numeric:tabular-nums}
 #base thead th:nth-child(1),#fine thead th:nth-child(1),#variation thead th:nth-child(1){width:20%}
@@ -101,6 +101,11 @@ footer{padding:24px 0;font-size:15px}
 header.subhead{padding:clamp(28px,3.2vw,44px) 0 clamp(46px,5vw,70px);border-bottom:1px solid var(--line)}
 .subcopy{margin:10px auto 0;font-size:clamp(14.5px,1.2vw,17px);color:#46534f;width:92%}
 .rag-stats{margin:18px 0 4px}
+.run-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:20px 0 6px}
+.run-tab{font:inherit;font-size:13.5px;font-weight:700;padding:7px 14px;border-radius:99px;border:1px solid rgba(25,47,41,.18);background:#fff;color:var(--ink);cursor:pointer;transition:background .18s,color .18s,border-color .18s}
+.run-tab:hover{background:#e3f2e9;border-color:rgba(8,100,72,.3)}
+.run-tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.badge-file{background:rgba(25,47,41,.06);color:#35443f;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:400}
 .rag-stats div{padding:11px 10px}
 .rag-stats strong{font-size:clamp(19px,1.7vw,23px)}
 .rag-controls{justify-content:flex-start;gap:10px 14px;margin:18px 0 12px}

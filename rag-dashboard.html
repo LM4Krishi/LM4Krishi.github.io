@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG Dashboard · LM4Krishi · Team TechCore</title>
+<meta name="description" content="RAG evaluation dashboard displaying database query logs across all runs in the RAG Results folder.">
+<link rel="icon" href="assets/leaf.svg">
+<link rel="stylesheet" href="style.css?v=6">
+<script defer src="config.js?v=6"></script><script defer src="scores.js?v=6"></script><script defer src="app.js?v=6"></script>
+</head>
+<body id="top">
+<header class="subhead">
+<div class="intro">
+<h1>LM4Krishi RAG Dashboard</h1>
+<p class="subcopy">Database Query Logs · Retrieval Trace · Multi-Run Inspection</p>
+<div class="actions">
+<a href="index.html"><svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg>Back to Home</a>
+<a href="results.html"><svg viewBox="0 0 24 24"><path d="M4 20V9m7 11V4m7 16v-7M2 21h20"/></svg>Evaluation Results</a>
+</div>
+</div>
+<div class="land"></div>
+</header>
+<main>
+<section id="rag-dash-section"><div class="wrap">
+<h2>RAG Run Logs</h2>
+<p class="reading centre">Filter by evaluation CSV file, routing action, or Bangla query across all runs in <code>RAG Results/</code>.</p>
+<div id="rag-dashboard"></div>
+</div></section>
+</main>
+<footer><div class="wrap"><span>LM4Krishi · © 2026 Team TechCore. All rights reserved.</span><a class="gh" href="https://github.com/Team-TechCore" target="_blank" rel="noopener noreferrer" aria-label="Team TechCore on GitHub" title="Team TechCore on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.27a11 11 0 0 0-3.48 21.46c.55.1.73-.24.73-.53v-1.85c-3.03.66-3.67-1.45-3.67-1.45-.5-1.26-1.21-1.6-1.21-1.6-.99-.68.07-.66.07-.66 1.09.08 1.67 1.12 1.67 1.12.97 1.66 2.54 1.18 3.16.9.1-.7.38-1.18.69-1.45-2.42-.27-4.96-1.21-4.96-5.4 0-1.19.42-2.16 1.12-2.92-.11-.28-.49-1.39.11-2.89 0 0 .92-.29 3 1.12a10.4 10.4 0 0 1 5.5 0c2.08-1.41 3-1.12 3-1.12.6 1.5.22 2.61.11 2.89.7.76 1.12 1.73 1.12 2.92 0 4.2-2.55 5.12-4.98 5.39.39.34.74 1.01.74 2.04v3.02c0 .29.19.63.74.53A11 11 0 0 0 12 1.27Z"/></svg></a></div></footer>
+</body></html>
